@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CARDS } from "../src/content/cards";
 import { CRYSTALS } from "../src/content/crystals";
+import { ROOMS } from "../src/content/rooms";
 import { applyMod, describe as textOf } from "../src/engine/cards";
 import { act, forecast, legalActions, replay, startFight } from "../src/engine/fight";
 import { foes, heroOf, key, markedTiles, reach } from "../src/engine/grid";
@@ -67,14 +68,32 @@ describe("pushing", () => {
 
 describe("enemy turn", () => {
   it("hits every body on the marked squares, including other enemies", () => {
-    // The spear points through the bruiser at the hero.
-    const s = act(arena([], [["spear", 5, 2], ["bruiser", 4, 2]]), { t: "end" }).fight;
+    // Pull the far bruiser into the spear's line, in front of the hero.
+    let s = arena([{ ...CARDS.tether, effects: [{ t: "pull", n: 1 }] }], [["spear", 2, 5], ["bruiser", 4, 3]]);
+    expect(markedTiles(s, unit(s, "e1"))).toContainEqual({ x: 2, y: 3 });
+    Object.assign(unit(s, "e2"), { x: 2, y: 3 });
+    s = act(s, { t: "end" }).fight;
     expect(unit(s, "e2").hp).toBe(9);
     expect(s.stats.friendlyFire).toBeGreaterThan(0);
   });
   it("lets a body in the way stop an arrow", () => {
-    const s = arena([], [["archer", 5, 2], ["squire", 4, 2]]);
+    const s = arena([], [["archer", 5, 2], ["squire", 5, 5]]);
+    Object.assign(unit(s, "e2"), { x: 4, y: 2 });
     expect(markedTiles(s, unit(s, "e1"))).toEqual([{ x: 4, y: 2 }]);
+  });
+  it("marks nothing when a friend is in the way", () => {
+    const s = arena([], [["archer", 5, 2], ["squire", 4, 2]]);
+    expect(unit(s, "e1").holding).toBe(true);
+    expect(markedTiles(s, unit(s, "e1"))).toEqual([]);
+  });
+  it("never hurts a friend unless the player does something", () => {
+    for (const room of Object.values(ROOMS))
+      for (const hero of [room.hero, { x: 0, y: 0 }, { x: 5, y: 0 }, { x: 1, y: 2 }]) {
+        let s = arena([], room.enemies.map((e) => [e.kind, e.x, e.y]), { walls: room.walls, fires: room.fires, hero, goal: room.goal });
+        heroOf(s).hp = 500;
+        for (let i = 0; i < 15; i++) s = act(s, { t: "end" }, false).fight;
+        expect(s.stats.friendlyFire, room.id).toBe(0);
+      }
   });
   it("makes a turned enemy attack the other way", () => {
     const s = use(arena(["stare"], [["bruiser", 3, 2]]), 0, "e1");

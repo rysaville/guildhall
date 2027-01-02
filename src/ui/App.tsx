@@ -7,7 +7,7 @@ import { SCENES } from "../content/story";
 import { RULES } from "../content/rules";
 import { applyMod } from "../engine/cards";
 import type { Action, DeckCard } from "../engine/types";
-import { buildDeck, canSocket, createCharacter, equip, learnable, maxHealth, type Character } from "../game/character";
+import { buildDeck, canSocket, chosenSets, createCharacter, equip, learnable, maxHealth, setOf, type Character } from "../game/character";
 import {
   acceptContract, aimTrinket, canTrain, choose, enrol, finishFight, recordAction, takeCrystal, takeGear, toGuild, trainLevel, wear, type Game,
 } from "../game/game";
@@ -179,6 +179,7 @@ function Guild({ game, hero, set, onNew }: { game: Game; hero: Character; set: (
         <div>
           <h1>{hero.name}</h1>
           <p>Level {hero.level} {RACES[hero.race].name} {CLASSES[hero.class].name}</p>
+          <p className="trait">{RACES[hero.race].name} rule: {RACES[hero.race].rule}</p>
           <ul className="tally">
             <li><b>{maxHealth(hero)}</b> health</li>
             <li><b>{hero.gold}</b> gold</li>
@@ -322,11 +323,11 @@ function Level({ hero, onPick }: { hero: Character; onPick: (s: { out: string; i
   return (
     <main className="page">
       <h1>Level {hero.level}</h1>
-      <p>You have {RULES.healthPerLevel} more health. You can also swap one card you know for one you passed over.</p>
+      <p>You have {RULES.healthPerLevel} more health. You can also swap one card you know for another from the sets you chose: {chosenSets(hero).map((p) => p.name).join(", ")}.</p>
       {canTrain(hero) && (
         <>
           <h2>Learn</h2>
-          <div className="cards">{learnable(hero).map((id) => <CardButton key={id} d={asCard(id)} on={into === id} onClick={() => setInto(id)} />)}</div>
+          <div className="cards">{learnable(hero).map((id) => <CardButton key={id} d={asCard(id, setOf(hero, id))} on={into === id} onClick={() => setInto(id)} />)}</div>
           <h2>Forget</h2>
           <div className="cards">
             {buildDeck(hero).filter((d) => d.uid.startsWith("learned:")).map((d) => {

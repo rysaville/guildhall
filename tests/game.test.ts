@@ -6,6 +6,7 @@ import { buildDeck, classCardsAllowed, createCharacter, equip, learnable, socket
 import {
   acceptContract, choose, enrol, finishFight, recordAction, takeCrystal, takeGear, trainLevel, type Game,
 } from "../src/game/game";
+import { update } from "../src/game/save";
 import { act, startFight } from "../src/engine/fight";
 import { playFight } from "../scripts/bot";
 
@@ -47,12 +48,25 @@ describe("characters", () => {
     expect(buildDeck(c).find((d) => d.uid === c.trinketOn)?.mods).toEqual(["Ember charm"]);
   });
   it("swap a learned card on levelling and keep the deck the same size", () => {
-    const c = swapLearned(human(), "shove", "wind");
+    const c = swapLearned(human(), "shove", "throw");
     expect(names(c)).toHaveLength(12);
     expect(learnable(c)).toContain("shove");
   });
+  it("learn only from the sets they picked", () => {
+    expect(learnable(cat()).sort()).toEqual(["harvest", "knock", "legs", "vein"]);
+    expect(() => swapLearned(cat(), "hiss", "tether")).toThrow();
+    // A human who mixed sets can learn from each of them, but not from the other race set.
+    expect(learnable(human()).sort()).toEqual(["bolt", "charge", "drill", "fireball", "rime", "storm", "throw", "trick", "ward"]);
+  });
+  it("carry over from a save made before sets were recorded", () => {
+    const { classPacks: _, ...old } = { ...cat(), learned: ["zoomies", "trip", "hiss", "price", "leech", "scab"] };
+    const fight = choose(acceptContract(enrol(cat()), 3), "go");
+    const g = update({ ...recordAction(fight, { t: "end" }), hero: old as Character });
+    expect(g.hero!.classPacks).toEqual(["oath"]);
+    expect(g.screen).toMatchObject({ at: "fight", actions: [] });
+  });
   it("only refer to cards that exist", () => {
-    for (const r of [...Object.values(RACES), ...Object.values(CLASSES)]) for (const p of r.packs) for (const id of p.cards) expect(CARDS[id]).toBeDefined();
+    for (const r of [...Object.values(RACES), ...Object.values(CLASSES)]) for (const p of r.packs) for (const id of [...p.cards, ...p.later]) expect(CARDS[id]).toBeDefined();
   });
   it("have rooms with a hero, enemies and free squares", () => {
     for (const r of Object.values(ROOMS)) expect(r.enemies.length, r.id).toBeGreaterThan(1);

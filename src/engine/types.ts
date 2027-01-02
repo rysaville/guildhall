@@ -65,6 +65,8 @@ export type Unit = {
   attacks: Attack[];
   /** Index into attacks of the one currently marked on the board. */
   next: number;
+  /** Marks nothing this turn, because its attack would have hit a friend. */
+  holding: boolean;
   /** Damage dealt straight away on reaching the hero. It cannot be dodged, only blocked, slowed or outrun. */
   quick?: number;
   leader?: boolean;

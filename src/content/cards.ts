@@ -54,6 +54,32 @@ const list: Card[] = [
   { id: "tether", name: "Blood Tether", cost: 1, kind: "attack", range: 4, effects: [{ t: "damage", n: 1 }, { t: "pull", n: 3 }, { t: "heal", n: 1 }] },
   { id: "scab", name: "Scab Over", cost: 1, kind: "skill", effects: [{ t: "block", n: 4, wounded: 8 }] },
 
+  // Learned on levelling up. Each belongs to one set.
+  // Street Scrapper
+  { id: "throw", name: "Hip Throw", cost: 1, kind: "attack", range: 1, effects: [{ t: "swap" }, { t: "turn" }, { t: "damage", n: 3 }] },
+  { id: "trick", name: "Dirty Trick", cost: 1, kind: "attack", range: 1, effects: [{ t: "damage", n: 2 }, { t: "turn" }, { t: "slow" }] },
+  // Caravan Guard
+  { id: "ram", name: "Shield Ram", cost: 2, kind: "attack", move: 2, range: 1, effects: [{ t: "damage", n: 4 }, { t: "push", n: 2 }] },
+  { id: "digin", name: "Dig In", cost: 1, kind: "skill", effects: [{ t: "block", n: 5 }, { t: "draw", n: 1 }] },
+  // Alley Cat
+  { id: "legs", name: "Between the Legs", cost: 1, kind: "attack", move: 2, range: 1, effects: [{ t: "damage", n: 2 }, { t: "turn" }] },
+  { id: "knock", name: "Knock It Off", cost: 1, kind: "attack", range: 1, effects: [{ t: "damage", n: 2 }, { t: "push", n: 3 }] },
+  // Temple Cat
+  { id: "yowl", name: "Imperious Yowl", cost: 1, kind: "skill", once: true, effects: [{ t: "around", radius: 2, effects: [{ t: "turn" }] }] },
+  { id: "nap", name: "Sacred Nap", cost: 1, kind: "skill", once: true, effects: [{ t: "heal", n: 5 }, { t: "block", n: 3 }] },
+  // Hedge Magic
+  { id: "rime", name: "Frost Ring", cost: 1, kind: "attack", effects: [{ t: "around", radius: 1, effects: [{ t: "damage", n: 1 }, { t: "slow" }] }] },
+  { id: "storm", name: "Borrowed Lightning", cost: 1, kind: "skill", effects: [{ t: "empower", damage: 2, spark: 3 }] },
+  // War College
+  { id: "fireball", name: "Fireball", cost: 2, kind: "attack", range: 4, effects: [{ t: "damage", n: 5 }, { t: "fire" }] },
+  { id: "drill", name: "Battle Drill", cost: 0, kind: "skill", effects: [{ t: "empower", damage: 2 }] },
+  // Red Oath
+  { id: "harvest", name: "Red Harvest", cost: 1, kind: "attack", effects: [{ t: "bleed", n: 2 }, { t: "around", radius: 1, effects: [{ t: "damage", n: 4 }] }] },
+  { id: "vein", name: "Open Vein", cost: 0, kind: "skill", effects: [{ t: "bleed", n: 3 }, { t: "energy", n: 2 }] },
+  // Grave Vow
+  { id: "grip", name: "Grave Grip", cost: 1, kind: "attack", range: 3, effects: [{ t: "damage", n: 2 }, { t: "pull", n: 2 }, { t: "slow" }] },
+  { id: "stand", name: "Last Stand", cost: 1, kind: "skill", once: true, effects: [{ t: "block", n: 5, wounded: 12 }] },
+
   // From a trinket
   { id: "smoke", name: "Smoke Pellet", cost: 0, kind: "skill", once: true, effects: [{ t: "around", radius: 2, effects: [{ t: "slow" }] }] },
 ];

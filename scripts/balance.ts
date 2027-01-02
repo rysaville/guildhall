@@ -1,5 +1,5 @@
 // Plays every starting build through every room with a simple bot, to catch numbers that are far off.
-// It is a smoke alarm, not a judge of fun. Usage: npm run balance -- 6 hasty   (seeds per build and room, bot style)
+// It is a smoke alarm, not a judge of fun. Usage: npm run balance -- 6 hasty   (seeds per build and room, bot style; add a room id for one room)
 import { CLASSES, RACES } from "../src/content/people";
 import { ROOMS } from "../src/content/rooms";
 import { createCharacter, fightSetup, type Character } from "../src/game/character";
@@ -8,7 +8,7 @@ import { playFight } from "./bot";
 
 const seeds = Number(process.argv[2]) || 4;
 const style = process.argv[3] === "hasty" ? "hasty" : "careful";
-const rooms = Object.values(ROOMS);
+const rooms = Object.values(ROOMS).filter((r) => !process.argv[4] || r.id === process.argv[4]);
 const totals = rooms.map(() => ({ won: 0, n: 0, hp: 0, turns: 0, ff: 0 }));
 console.log("build".padEnd(34), rooms.map((r) => r.id.padEnd(10)).join(""));
 for (const race of Object.values(RACES))

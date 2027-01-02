@@ -1,7 +1,7 @@
 import { ENEMIES } from "../content/enemies";
 import { RULES } from "../content/rules";
 import {
-  DIRS, dist, distancesTo, faceTowards, foes, has, heroOf, inside, key, living, markedTiles, open, patternTiles, reach,
+  DIRS, dist, distancesTo, faceTowards, foes, has, heroOf, hitsFriend, inside, key, living, markedTiles, open, patternTiles, reach,
   same, unitAt,
 } from "./grid";
 import { shuffle } from "./rng";
@@ -32,14 +32,14 @@ export function startFight(setup: FightSetup): Fight {
     units: [
       {
         id: "hero", kind: hero.race, name: hero.name, side: "hero", ...room.hero, hp: hero.hp, maxHp: hero.maxHp,
-        block: 0, facing: 1, slowed: false, speed: 1, attacks: [], next: 0,
+        block: 0, facing: 1, slowed: false, holding: false, speed: 1, attacks: [], next: 0,
       },
       ...room.enemies.map((e, i): Unit => {
         const d = ENEMIES[e.kind];
         const hp = d.hp + setup.tough;
         return {
           id: `e${i + 1}`, kind: d.kind, name: d.name, side: "enemy", x: e.x, y: e.y, hp, maxHp: hp, block: 0,
-          facing: 3, slowed: false, speed: d.speed, attacks: clone(d.attacks), next: 0, quick: d.quick, leader: d.leader,
+          facing: 3, slowed: false, holding: false, speed: d.speed, attacks: clone(d.attacks), next: 0, quick: d.quick, leader: d.leader,
         };
       }),
     ],
@@ -55,6 +55,7 @@ export function startFight(setup: FightSetup): Fight {
     stats: { friendlyFire: 0, collisions: 0, cardsPlayed: 0 },
   };
   for (const u of foes(s)) u.facing = faceTowards(u, heroOf(s));
+  chooseMarks(s);
   beginTurn({ s, frames: null });
   return s;
 }
@@ -284,6 +285,7 @@ function enemyAttacks(c: Ctx) {
   const { s } = c;
   for (const u of foes(s)) {
     if (u.hp <= 0 || s.phase !== "hero") continue;
+    if (u.holding) continue;
     const tiles = markedTiles(s, u);
     emit(c, { t: "attack", id: u.id, tiles });
     for (const v of living(s)) {
@@ -295,10 +297,16 @@ function enemyAttacks(c: Ctx) {
   }
 }
 
+/** Runs once everyone has moved, so nobody can walk into a mark that has already been made. */
+function chooseMarks(s: Fight) {
+  for (const u of foes(s)) u.holding = hitsFriend(s, u, patternTiles(s, u, u, u.facing, u.attacks[u.next]));
+}
+
 /** Prefer a square from which the next attack would hit the hero and no friends; otherwise get closer. */
 function enemyMoves(c: Ctx) {
   const { s } = c;
   const hero = heroOf(s);
+  const claimed: Pos[] = []; // squares that enemies who have already moved want to hit
   for (const u of foes(s)) {
     u.next = (u.next + 1) % u.attacks.length;
     const attack = u.attacks[u.next];
@@ -311,16 +319,17 @@ function enemyMoves(c: Ctx) {
       }
       const score = ({ at, path }: { at: Pos; path: Pos[] }) => {
         const tiles = patternTiles(s, u, at, faceTowards(at, hero), attack);
-        const hits = has(tiles, hero);
-        const friends = foes(s).filter((f) => f.id !== u.id && has(tiles, f)).length;
+        const hits = has(tiles, hero) && !hitsFriend(s, u, tiles);
         const away = far.get(key(at)) ?? 20;
         const want = attack.pattern === "shot" ? Math.abs(away - 3) : away;
-        return (hits ? 0 : 100) + friends * 4 + want + path.length * 0.1;
+        return (hits ? 0 : 100) + (has(claimed, at) ? 50 : 0) + want + path.length * 0.1;
       };
       const best = options.reduce((a, b) => (score(b) < score(a) ? b : a));
       if (best.path.length) walk(c, u, best.path);
     }
     u.facing = faceTowards(u, hero);
+    const tiles = patternTiles(s, u, u, u.facing, attack);
+    if (has(tiles, hero) && !hitsFriend(s, u, tiles)) claimed.push(...tiles);
     if (u.quick && !u.slowed && dist(u, hero) === 1) {
       emit(c, { t: "attack", id: u.id, tiles: [{ x: hero.x, y: hero.y }] });
       hurt(c, hero, u.quick, "enemy");
@@ -329,6 +338,7 @@ function enemyMoves(c: Ctx) {
     }
     u.slowed = false;
   }
+  chooseMarks(s);
   emit(c, { t: "mark" });
 }
 

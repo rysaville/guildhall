@@ -111,5 +111,8 @@ export function patternTiles(s: Fight, self: Unit, from: Pos, facing: Facing, at
   return out.filter((p) => open(s, p));
 }
 
+/** Enemies never choose an attack that would hit a friend. Only what happens afterwards can make them. */
+export const hitsFriend = (s: Fight, u: Unit, tiles: Pos[]) => foes(s).some((f) => f.id !== u.id && has(tiles, f));
+
 export const markedTiles = (s: Fight, u: Unit) =>
-  u.side === "enemy" && u.hp > 0 ? patternTiles(s, u, u, u.facing, u.attacks[u.next]) : [];
+  u.side === "enemy" && u.hp > 0 && !u.holding ? patternTiles(s, u, u, u.facing, u.attacks[u.next]) : [];

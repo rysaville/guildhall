@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ENEMIES } from "../content/enemies";
+import { RACES } from "../content/people";
 import { ROOMS } from "../content/rooms";
 import { RULES } from "../content/rules";
 import { act, cardBlocked, cardMoves, cardTargets, forecast, replay, stepTiles } from "../engine/fight";
@@ -217,10 +218,11 @@ export function FightScreen({ room, setup, actions, heroSprite, onAction, onDone
       </div>
 
       <aside className="info" aria-live="polite">
+        <p className="trait">{RACES[setup.hero.race].name} rule: {RACES[setup.hero.race].rule}</p>
         {inspected ? <Inspect u={inspected} /> : (
           <>
             <h2>Red squares will be hit</h2>
-            <p>When you end your turn, every enemy hits the squares it has marked, and anyone standing there is hurt, including other enemies. Then they move and mark again.</p>
+            <p>When you end your turn, every enemy hits the squares it has marked, and anyone standing there is hurt. Enemies never aim at each other, but you can push, pull or turn them so that they do.</p>
             <p>The red number beside a health bar is what that fighter will lose if you end the turn now. Choose an enemy to read about it.</p>
           </>
         )}
@@ -277,6 +279,7 @@ function Tag({ u, loss }: { u: Unit; loss: number }) {
       {loss > 0 && <em>-{loss}</em>}
       {u.block > 0 && <s>{u.block}</s>}
       {u.slowed && <small>slow</small>}
+      {u.holding && <small>waits</small>}
     </div>
   );
 }
@@ -289,7 +292,7 @@ function Inspect({ u }: { u: Unit }) {
       <p>{ENEMIES[u.kind].blurb}</p>
       <dl>
         <dt>Health</dt><dd>{u.hp} of {u.maxHp}</dd>
-        <dt>Next attack</dt><dd>{now.name}, {now.damage} damage</dd>
+        <dt>Next attack</dt><dd>{u.holding ? "Waiting: a friend is in the way" : `${now.name}, ${now.damage} damage`}</dd>
         <dt>Moves</dt><dd>{u.slowed ? "Slowed, stays put this turn" : `Up to ${u.speed}, after attacking`}</dd>
         {u.quick ? <><dt>On reaching you</dt><dd>{u.quick} damage at once</dd></> : null}
       </dl>

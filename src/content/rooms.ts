@@ -60,7 +60,7 @@ export const ROOMS: Record<string, Room> = Object.fromEntries(
       .@....
       ...#..
       *...h*
-      h.t.b.
-      .a.V..`, "leader"),
+      h.V...
+      .a.t.b`, "leader"),
   ].map((r) => [r.id, r]),
 );

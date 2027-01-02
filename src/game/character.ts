@@ -1,7 +1,7 @@
 import { CARDS } from "../content/cards";
 import { CRYSTALS } from "../content/crystals";
 import { GEAR, type Slot } from "../content/gear";
-import { CLASSES, RACES } from "../content/people";
+import { CLASSES, RACES, type Pack } from "../content/people";
 import { RULES } from "../content/rules";
 import { applyMod } from "../engine/cards";
 import type { DeckCard, FightSetup, Room } from "../engine/types";
@@ -17,6 +17,8 @@ export type Character = {
   race: string;
   class: string;
   racePack: string;
+  /** Class sets this character took cards from. Levelling up only offers cards from these and the race set. */
+  classPacks: string[];
   /** Race and class cards currently in the deck, by card id. */
   learned: string[];
   level: number;
@@ -56,6 +58,7 @@ export function createCharacter(c: CharacterChoices, id: string): Character {
     race: c.race,
     class: c.class,
     racePack: c.racePack,
+    classPacks: CLASSES[c.class].packs.filter((p) => p.cards.some((id) => c.classCards.includes(id))).map((p) => p.id),
     learned: [...pack.cards, ...c.classCards],
     level: 1,
     gold: 10,
@@ -82,7 +85,7 @@ export function buildDeck(c: Character): DeckCard[] {
     const g = c.equipped[slot] && GEAR[c.equipped[slot]];
     if (g) g.cards.forEach((id, i) => add(`${g.id}:${i}`, g.name, id));
   }
-  for (const id of c.learned) add(`learned:${id}`, allClassCards(c.class).includes(id) ? CLASSES[c.class].name : RACES[c.race].name, id);
+  for (const id of c.learned) add(`learned:${id}`, setOf(c, id), id);
 
   const armour = c.equipped.armour && GEAR[c.equipped.armour];
   const trinket = c.equipped.trinket && GEAR[c.equipped.trinket];
@@ -141,9 +144,22 @@ export function equip(c: Character, gearId: string): Character {
   return next;
 }
 
-/** Cards from the packs this character did not choose, which levels can swap in. */
+/** The sets this character picked: one for their race, and one or more for their class. */
+export const chosenSets = (c: Character): Pack[] => [
+  ...RACES[c.race].packs.filter((p) => p.id === c.racePack),
+  ...CLASSES[c.class].packs.filter((p) => c.classPacks.includes(p.id)),
+];
+
+/** What levelling up can teach: cards from the chosen sets only, including any forgotten earlier. */
 export const learnable = (c: Character) =>
-  [...RACES[c.race].packs.flatMap((p) => p.cards), ...allClassCards(c.class)].filter((id) => !c.learned.includes(id));
+  chosenSets(c).flatMap((p) => [...p.later, ...p.cards]).filter((id) => !c.learned.includes(id));
+
+/** Where a learned card comes from, such as "Blood Knight, Grave Vow". */
+export function setOf(c: Character, cardId: string): string {
+  for (const from of [RACES[c.race], CLASSES[c.class]])
+    for (const p of from.packs) if ([...p.cards, ...p.later].includes(cardId)) return `${from.name}, ${p.name}`;
+  return "";
+}
 
 export function swapLearned(c: Character, out: string, into: string): Character {
   if (!c.learned.includes(out) || !learnable(c).includes(into)) throw new Error("That swap is not possible");
